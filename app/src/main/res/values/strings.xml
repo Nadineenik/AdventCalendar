@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Advent Calendar</string>
+    <string name="nav_calendar">Фасад</string>
+    <string name="nav_progress">Прогресс</string>
+    <string name="nav_tasks">Задания</string>
+    <string name="nav_settings">Опции</string>
+    <string name="share_chooser_title">Поделиться праздничным сюрпризом</string>
+</resources>

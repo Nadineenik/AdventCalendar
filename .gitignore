@@ -1,0 +1,24 @@
+
+# Android Studio
+*.iml
+.idea/
+.gradle/
+local.properties
+
+# Build files
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Firebase configuration (contains project identifiers)
+app/google-services.json
