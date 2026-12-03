@@ -1026,7 +1026,7 @@ private fun FacadeWindowTile(
             Text(
                 text =
                     when {
-                        isDone -> "Венок"
+                        isDone -> item.content.shortLabel
                         item.status == DoorStatus.AVAILABLE -> "Свет"
                         item.status == DoorStatus.OPENED -> item.content.shortLabel
                         else -> "$day дек"
