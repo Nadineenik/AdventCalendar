@@ -94,10 +94,13 @@ fun AdventAppRoot(
                             NavTab.TASKS -> AdventRoutes.dayDetail(uiState.settings.simulatedCurrentDay)
                             NavTab.SETTINGS -> AdventRoutes.ROUTE_SETTINGS
                         }
+
                     navController.navigate(targetRoute) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        popUpTo(navController.graph.id) {
+                            saveState = false
+                        }
                         launchSingleTop = true
-                        restoreState = true
+                        restoreState = false
                     }
                 }
 
