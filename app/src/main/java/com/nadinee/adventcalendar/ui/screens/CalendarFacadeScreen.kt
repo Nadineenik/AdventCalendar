@@ -81,6 +81,7 @@ import com.nadinee.adventcalendar.ui.viewmodel.AdventDayItem
 import com.nadinee.adventcalendar.ui.viewmodel.AdventUiState
 import com.nadinee.adventcalendar.ui.viewmodel.DoorStatus
 import java.time.LocalDate
+import com.nadinee.adventcalendar.ui.components.WindowFairyLights
 
 @Composable
 fun CalendarFacadeScreen(
@@ -943,6 +944,11 @@ private fun FacadeWindowTile(
 
         val primaryTextColor =
             if (item.status == DoorStatus.AVAILABLE) palette.onSecondary else palette.secondary
+        if (isDone) {
+            WindowFairyLights(
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         val secondaryTextColor =
             if (item.status == DoorStatus.AVAILABLE) palette.onSecondary.copy(alpha = 0.8f)
             else palette.onSurfaceVariant
@@ -1026,7 +1032,7 @@ private fun FacadeWindowTile(
             Text(
                 text =
                     when {
-                        isDone -> "Венок"
+                        isDone -> item.content.shortLabel
                         item.status == DoorStatus.AVAILABLE -> "Свет"
                         item.status == DoorStatus.OPENED -> item.content.shortLabel
                         else -> "$day дек"
