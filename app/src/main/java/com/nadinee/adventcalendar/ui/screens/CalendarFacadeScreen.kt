@@ -82,6 +82,7 @@ import com.nadinee.adventcalendar.ui.viewmodel.AdventUiState
 import com.nadinee.adventcalendar.ui.viewmodel.DoorStatus
 import java.time.LocalDate
 import com.nadinee.adventcalendar.ui.components.WindowFairyLights
+import com.nadinee.adventcalendar.ui.components.TodayWindowMagic
 
 @Composable
 fun CalendarFacadeScreen(
@@ -1189,7 +1190,11 @@ private fun HeroShowcaseWindow(
                     .clickable(onClick = onClick)
                     .testTag("today_hero_door")
         ) {
-            // Left Wooden Shutter with heart cutout
+            // Magical decoration for today's window
+            TodayWindowMagic(
+                modifier = Modifier.fillMaxSize()
+            )
+
             Box(
                 modifier =
                     Modifier.align(Alignment.CenterStart)
