@@ -62,6 +62,19 @@ import com.nadinee.adventcalendar.ui.theme.AdventThemeMode
 import com.nadinee.adventcalendar.ui.theme.LocalAdventPalette
 import com.nadinee.adventcalendar.ui.theme.PlayfairDisplayFontFamily
 import com.nadinee.adventcalendar.ui.viewmodel.AdventUiState
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +82,7 @@ fun SettingsScreen(
     state: AdventUiState.Success,
     contentPadding: PaddingValues,
     onToggleReminder: (Boolean) -> Unit,
+    onSelectReminderTime: (Int, Int) -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onSelectTheme: (AdventThemeMode) -> Unit,
     onToggleDevMode: (Boolean) -> Unit,
@@ -78,6 +92,63 @@ fun SettingsScreen(
 ) {
     val palette = LocalAdventPalette.current
     val settings = state.settings
+
+    val context = LocalContext.current
+
+    var showPermissionMessage by remember {
+        mutableStateOf(false)
+    }
+
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { isGranted ->
+            if (isGranted) {
+                showPermissionMessage = false
+                onToggleReminder(true)
+            } else {
+                showPermissionMessage = true
+            }
+        }
+
+    fun handleReminderToggle(enabled: Boolean) {
+        if (!enabled) {
+            onToggleReminder(false)
+            showPermissionMessage = false
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permissionGranted =
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+
+            if (permissionGranted) {
+                onToggleReminder(true)
+            } else {
+                notificationPermissionLauncher.launch(
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+            }
+        } else {
+            onToggleReminder(true)
+        }
+    }
+
+    fun showReminderTimePicker() {
+        TimePickerDialog(
+            context,
+            { _, hour, minute ->
+                onSelectReminderTime(hour, minute)
+            },
+            settings.reminderHour,
+            settings.reminderMinute,
+            true,
+        ).show()
+    }
+
     val countdownText =
         when (state.daysUntilChristmas) {
             0 -> "Йоль и Рождество наступили!"
@@ -183,14 +254,69 @@ fun SettingsScreen(
                         SettingsToggleRow(
                             icon = Icons.Filled.Alarm,
                             title = "Напоминание об открытии",
-                            subtitle = "Каждое утро в 09:00 AM",
+                            subtitle = "Ежедневное напоминание",
                             checked = settings.reminderEnabled,
-                            onCheckedChange = onToggleReminder,
+                            onCheckedChange = ::handleReminderToggle,
                             testTag = "settings_reminder_switch",
                         )
+
+                        if (showPermissionMessage) {
+                            Text(
+                                text = "Чтобы получать напоминания, разреши приложению отправлять уведомления в настройках Android.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
+
                         Box(
-                            modifier =
-                                Modifier.fillMaxWidth().height(1.dp).background(palette.surfaceContainerHighest)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(palette.surfaceContainerHighest)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = ::showReminderTimePicker)
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Время напоминания",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = palette.onSurface,
+                                )
+                                Text(
+                                    text = "Выбери удобное время для открытия календаря",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.onSurfaceVariant,
+                                )
+                            }
+
+                            val reminderTime = String.format(
+                                Locale.getDefault(),
+                                "%02d:%02d",
+                                settings.reminderHour,
+                                settings.reminderMinute,
+                            )
+
+                            Text(
+                                text = reminderTime,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.secondary,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(palette.surfaceContainerHighest)
                         )
                         SettingsToggleRow(
                             icon = Icons.Filled.Notifications,

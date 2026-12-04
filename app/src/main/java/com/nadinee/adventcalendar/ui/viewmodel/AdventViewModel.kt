@@ -23,6 +23,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import com.nadinee.adventcalendar.notifications.NotificationHelper
+import com.nadinee.adventcalendar.notifications.ReminderScheduler
+import kotlinx.coroutines.flow.first
+import com.nadinee.adventcalendar.data.VisitStats
 
 enum class DoorStatus {
     LOCKED,
@@ -64,7 +68,8 @@ sealed interface AdventUiState {
         val quizCorrectCount: Int,
         val quizAccuracyPercent: Int,
         val totalStars: Int,
-        val streakDays: Int,
+        val openedDaysStreak: Int,
+        val visitStreakDays: Int,
         val daysUntilChristmas: Int,
         val progressPercent: Int,
         val badges: List<AchievementBadge>,
@@ -81,28 +86,49 @@ class AdventViewModel(application: Application) : AndroidViewModel(application) 
     init {
         val db = AdventDatabase.getInstance(application)
         val prefs = AdventPreferences(application)
+
         repository = AdventRepository(db.adventDao(), prefs)
-        viewModelScope.launch { repository.ensureSeeded() }
+
+        NotificationHelper.createNotificationChannel(application)
+
+        viewModelScope.launch {
+            repository.ensureSeeded()
+            repository.recordVisit()
+
+            val settings = repository.settingsFlow.first()
+
+            if (settings.reminderEnabled) {
+                ReminderScheduler.schedule(
+                    context = application,
+                    hour = settings.reminderHour,
+                    minute = settings.reminderMinute
+                )
+            } else {
+                ReminderScheduler.cancel(application)
+            }
+        }
     }
 
     val uiState: StateFlow<AdventUiState> =
-        combine(repository.progressFlow, repository.settingsFlow, toastFlow) {
-                progressList,
-                settings,
-                toast ->
-            buildSuccessState(progressList, settings, toast)
-        }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = AdventUiState.Loading,
-            )
+        combine(
+            repository.progressFlow,
+            repository.settingsFlow,
+            repository.visitStatsFlow,
+            toastFlow
+        ) { progressList, settings, visitStats, toast ->
+            buildSuccessState(progressList, settings, visitStats, toast)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = AdventUiState.Loading,
+        )
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun buildSuccessState(
         progressList: List<AdventDayProgress>,
         settings: AdventSettings,
-        toast: String?,
+        visitStats: VisitStats,
+        toast: String?
     ): AdventUiState.Success {
         val progressByDay = progressList.associateBy { it.day }
 
@@ -259,7 +285,8 @@ class AdventViewModel(application: Application) : AndroidViewModel(application) 
             quizCorrectCount = quizCorrectCount,
             quizAccuracyPercent = quizAccuracyPercent,
             totalStars = totalStars,
-            streakDays = streakDays,
+            openedDaysStreak = computeConsecutiveStreak(items),
+            visitStreakDays = visitStats.streakDays,
             daysUntilChristmas = daysUntilChristmas,
             progressPercent = progressPercent,
             badges = badges,
@@ -364,9 +391,28 @@ class AdventViewModel(application: Application) : AndroidViewModel(application) 
     fun setReminderEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setReminderEnabled(enabled)
-            toastFlow.value =
-                if (enabled) "Утренние напоминания в 09:00 включены"
-                else "Напоминания отключены"
+
+            if (enabled) {
+                val settings = repository.settingsFlow.first()
+
+                ReminderScheduler.schedule(
+                    context = getApplication(),
+                    hour = settings.reminderHour,
+                    minute = settings.reminderMinute
+                )
+
+                val formattedTime = String.format(
+                    java.util.Locale.getDefault(),
+                    "%02d:%02d",
+                    settings.reminderHour,
+                    settings.reminderMinute
+                )
+
+                toastFlow.value = "Напоминания включены: $formattedTime"
+            } else {
+                ReminderScheduler.cancel(getApplication())
+                toastFlow.value = "Напоминания отключены"
+            }
         }
     }
 
@@ -379,5 +425,30 @@ class AdventViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setThemeMode(mode: AdventThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            repository.setReminderTime(hour, minute)
+
+            val settings = repository.settingsFlow.first()
+
+            if (settings.reminderEnabled) {
+                ReminderScheduler.schedule(
+                    context = getApplication(),
+                    hour = settings.reminderHour,
+                    minute = settings.reminderMinute
+                )
+            }
+
+            val formattedTime = String.format(
+                java.util.Locale.getDefault(),
+                "%02d:%02d",
+                hour,
+                minute
+            )
+
+            toastFlow.value = "Время напоминания: $formattedTime"
+        }
     }
 }

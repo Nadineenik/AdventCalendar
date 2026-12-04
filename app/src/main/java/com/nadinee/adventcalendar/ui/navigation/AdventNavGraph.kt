@@ -1,5 +1,6 @@
 package com.nadinee.adventcalendar.ui.navigation
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +53,7 @@ object AdventRoutes {
     fun quiz(day: Int): String = "quiz/$day"
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun AdventAppRoot(
     uiState: AdventUiState,
@@ -234,6 +236,9 @@ fun AdventAppRoot(
                                             state = uiState,
                                             contentPadding = screenPadding,
                                             onToggleReminder = { viewModel.setReminderEnabled(it) },
+                                            onSelectReminderTime = { hour, minute ->
+                                                viewModel.setReminderTime(hour, minute)
+                                            },
                                             onToggleSound = { viewModel.setSoundEnabled(it) },
                                             onSelectTheme = { viewModel.setThemeMode(it) },
                                             onToggleDevMode = { viewModel.toggleDevMode(it) },

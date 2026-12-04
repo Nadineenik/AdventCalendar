@@ -439,7 +439,7 @@ fun ProgressScreen(
                         )
                         BentoStatCard(
                             label = "СЕРИЯ",
-                            value = "${state.streakDays} дней",
+                            value = "${state.visitStreakDays} дней",
                             valueSuffix = "",
                             caption = "Непрерывный стрик",
                             icon = Icons.Filled.LocalFireDepartment,

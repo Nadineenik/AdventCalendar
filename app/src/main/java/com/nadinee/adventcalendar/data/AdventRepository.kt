@@ -9,6 +9,11 @@ class AdventRepository(
 ) {
     val progressFlow: Flow<List<AdventDayProgress>> = dao.observeAllProgress()
     val settingsFlow: Flow<AdventSettings> = preferences.settingsFlow
+    val visitStatsFlow: Flow<VisitStats> = preferences.visitStatsFlow
+
+    suspend fun recordVisit() {
+        preferences.recordVisit()
+    }
 
     suspend fun ensureSeeded() {
         if (dao.countRows() == 0) {
@@ -61,6 +66,8 @@ class AdventRepository(
     suspend fun setSimulatedCurrentDay(day: Int) = preferences.setSimulatedCurrentDay(day)
 
     suspend fun setReminderEnabled(enabled: Boolean) = preferences.setReminderEnabled(enabled)
+
+    suspend fun setReminderTime(hour: Int, minute: Int) = preferences.setReminderTime(hour, minute)
 
     suspend fun setSoundEnabled(enabled: Boolean) = preferences.setSoundEnabled(enabled)
 
